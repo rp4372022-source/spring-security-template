@@ -2,12 +2,14 @@ package com.rutik.auth.task;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.awt.print.Pageable;
 import java.net.URI;
 
 @RestController
@@ -34,10 +36,21 @@ public class TaskController {
         return ResponseEntity.ok(service.getTask(id));
     }
 
-    @GetMapping("/{id}")
-    ResponseEntity<TaskResponse> getAll(
-            @PageableDefault(size = 10, sort = ) Pageable pageable
+    @GetMapping
+    ResponseEntity<Page<TaskResponse>> getAll(
+            @PageableDefault(size = 10, direction = Sort.Direction.DESC) Pageable pageable
             ){
         return ResponseEntity.ok(service.getAll(pageable));
+    }
+
+    @PutMapping("/{id}")
+    ResponseEntity<TaskResponse> update(@PathVariable Long id, @RequestBody UpdateTaskRequest request){
+        return ResponseEntity.ok(service.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    ResponseEntity<Void> delete(@PathVariable Long id){
+        service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
