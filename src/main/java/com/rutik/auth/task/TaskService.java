@@ -18,14 +18,19 @@ public class TaskService {
     @Transactional
     public TaskResponse createTask(AddTaskRequest request){
 
-        User assignedTo = userService.getEntityById(request.assignedTo());
-        User assignedBy = userService.getEntityById(request.createdBy());
+        User assignedTo = request.assignedTo() == null ? null : userService.getEntityById(request.assignedTo());
+        User createdBy = userService.getEntityById(request.createdBy());
 
         Task task = Task.builder()
                 .name(request.name())
                 .description(request.description())
+                .status(
+                        assignedTo == null ?
+                                Status.UNASSIGNED :
+                                Status.PENDING
+                )
                 .assignedTo(assignedTo)
-                .createdBy(assignedBy)
+                .createdBy(createdBy)
                 .build();
 
         task = repo.save(task);
@@ -48,7 +53,7 @@ public class TaskService {
                 task.getName(),
                 task.getDescription(),
                 task.getStatus(),
-                task.getAssignedTo().getId(),
+                task.getAssignedTo() == null ? null : task.getAssignedTo().getId(),
                 task.getCreatedBy().getId(),
                 task.getCreatedAt()
         );
@@ -57,10 +62,8 @@ public class TaskService {
     @Transactional
     public TaskResponse update(Long id, UpdateTaskRequest request) {
         Task task = getEntityById(id);
-
         task.setName(request.name());
         task.setDescription(request.description());
-
         return toTaskResponse(task);
     }
 
@@ -74,5 +77,38 @@ public class TaskService {
     public Task getEntityById(Long id){
         return repo.findById(id)
                 .orElseThrow(() -> new TaskNotFoundException("No task found with id : "+id));
+    }
+
+    @Transactional
+    public TaskResponse markAsCompleted(Long id){
+        Task task = getEntityById(id);
+        if(task.getStatus() != Status.IN_PROGRESS){
+            throw new TaskException("no such task in progress with id "+id);
+        }
+        task.setStatus(Status.DONE);
+
+        return toTaskResponse(task);
+    }
+
+    @Transactional
+    public TaskResponse assignTask(AssignTaskRequest request){
+        User assignedUser = userService.getEntityById(request.assignedToId());
+        Task task = getEntityById(request.taskId());
+
+        task.setAssignedTo(assignedUser);
+        task.setStatus(Status.PENDING);
+
+        return toTaskResponse(task);
+    }
+
+    @Transactional
+    public TaskResponse updateStatus(Long id){
+        Task task = getEntityById(id);
+        if(task.getStatus() != Status.IN_PROGRESS){
+            throw new TaskException("no such task in progress with id "+id);
+        }
+        task.setStatus(Status.DONE);
+
+        return toTaskResponse(task);
     }
 }

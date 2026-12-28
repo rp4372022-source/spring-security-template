@@ -20,7 +20,7 @@ public class Task {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "title",nullable = false)
     private String name;
 
     @Column(nullable = false)
@@ -31,11 +31,11 @@ public class Task {
     private Status status;
 
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "assigned_to")
     private User assignedTo;
 
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "created_by")
     private User createdBy;
 
     @CreationTimestamp

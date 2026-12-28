@@ -53,4 +53,9 @@ public class TaskController {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}")
+    ResponseEntity<TaskResponse> markAsCompleted(@PathVariable Long id){
+        return ResponseEntity.ok().body(service.markAsCompleted(id));
+    }
 }
