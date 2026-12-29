@@ -4,5 +4,5 @@ public enum Status {
     UNASSIGNED,
     PENDING,
     IN_PROGRESS,
-    DONE
+    COMPLETED
 }

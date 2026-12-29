@@ -85,7 +85,7 @@ public class TaskService {
         if(task.getStatus() != Status.IN_PROGRESS){
             throw new TaskException("no such task in progress with id "+id);
         }
-        task.setStatus(Status.DONE);
+        task.setStatus(Status.COMPLETED);
 
         return toTaskResponse(task);
     }
@@ -95,20 +95,23 @@ public class TaskService {
         User assignedUser = userService.getEntityById(request.assignedToId());
         Task task = getEntityById(request.taskId());
 
-        task.setAssignedTo(assignedUser);
-        task.setStatus(Status.PENDING);
-
-        return toTaskResponse(task);
-    }
-
-    @Transactional
-    public TaskResponse updateStatus(Long id){
-        Task task = getEntityById(id);
-        if(task.getStatus() != Status.IN_PROGRESS){
-            throw new TaskException("no such task in progress with id "+id);
+        // check if task has completed already
+        if(task.getStatus() == Status.COMPLETED){
+            throw new TaskException("Task already completed");
         }
-        task.setStatus(Status.DONE);
-
+        task.setStatus(Status.PENDING);
+        task.setAssignedTo(assignedUser);
         return toTaskResponse(task);
     }
+
+//    @Transactional
+//    public TaskResponse updateStatus(Long id){
+//        Task task = getEntityById(id);
+//        if(task.getStatus() != Status.IN_PROGRESS){
+//            throw new TaskException("no such task in progress with id "+id);
+//        }
+//        task.setStatus(Status.COMPLETED);
+//
+//        return toTaskResponse(task);
+//    }
 }
