@@ -1,5 +1,8 @@
-package com.rutik.auth.user;
+package com.rutik.auth.security;
 
+import com.rutik.auth.user.UserRequest;
+import com.rutik.auth.user.UserResponse;
+import com.rutik.auth.user.UserSignupRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
-    private final UserService service;
+    private final AuthService service;
 
     @PostMapping("/signup")
     ResponseEntity<UserResponse> signUp(@Valid @RequestBody UserSignupRequest request){
