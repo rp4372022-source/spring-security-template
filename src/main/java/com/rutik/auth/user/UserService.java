@@ -1,6 +1,8 @@
 package com.rutik.auth.user;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,12 +15,12 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
-    public UserResponse add(UserSignupRequest request){
+    public User add(UserSignupRequest request){
         if(repo.existsByEmail(request.email())){
             throw new UserAlreadyExistsException("User already exists");
         }
         User user = toUser(request);
-        return toUserResponse(repo.save(user));
+        return repo.save(user);
     }
 
     public User toUser(UserSignupRequest request){
@@ -33,8 +35,15 @@ public class UserService {
                 .build();
     }
 
-    public UserResponse toUserResponse(User user){
+    public UserResponse toUserResponse(User user, String token){
         return new UserResponse(
+                user.getId(),
+                user.getName(),
+                token
+        );
+    }
+    public UserResponse1 toUserResponse1(User user){
+        return new UserResponse1(
                 user.getId(),
                 user.getName()
         );
@@ -48,5 +57,9 @@ public class UserService {
     public User getEntityByEmail(String email) {
         return repo.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("User not found with email : "+email));
+    }
+
+    public Page<UserResponse1> getAll(Pageable pageable) {
+        return repo.findAll(pageable).map(this::toUserResponse1);
     }
 }

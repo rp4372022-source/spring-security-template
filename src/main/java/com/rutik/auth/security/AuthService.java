@@ -15,9 +15,12 @@ public class AuthService {
 
     private final UserService userService;
     private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
 
     public UserResponse signUp(UserSignupRequest request){
-        return userService.add(request);
+        User user = userService.add(request);
+        String token = jwtService.generateToken(user.getEmail());
+        return userService.toUserResponse(user,token);
     }
 
     public UserResponse login(UserRequest request){
@@ -31,6 +34,8 @@ public class AuthService {
 
         CustomUserDetails customUserDetails=  (CustomUserDetails) authentication.getPrincipal();
         User user = customUserDetails.getUser();
-        return userService.toUserResponse(user);
+        String token = jwtService.generateToken(user.getEmail());
+
+        return userService.toUserResponse(user, token);
     }
 }
