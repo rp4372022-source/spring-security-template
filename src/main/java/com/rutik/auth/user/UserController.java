@@ -21,4 +21,10 @@ public class UserController {
             ){
         return ResponseEntity.ok(service.getAll(pageable));
     }
+
+    @GetMapping("/admin/test")
+    ResponseEntity<String> adminTest() {
+        return ResponseEntity.ok("Admin access granted");
+    }
+
 }
