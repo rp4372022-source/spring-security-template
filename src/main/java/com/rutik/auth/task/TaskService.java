@@ -5,6 +5,8 @@ import com.rutik.auth.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -82,11 +84,18 @@ public class TaskService {
     @Transactional
     public TaskResponse markAsCompleted(Long id){
         Task task = getEntityById(id);
+        String currentUserEmail = getCurrentUserEmail();
+
+        if(task.getAssignedTo() == null){
+            throw new TaskException("Task not assigned yet");
+        }
+        if(!task.getAssignedTo().getEmail().equals(currentUserEmail)){
+            throw new AccessDeniedException("You cannot complete someone else's task");
+        }
         if(task.getStatus() != Status.IN_PROGRESS){
             throw new TaskException("no such task in progress with id "+id);
         }
         task.setStatus(Status.COMPLETED);
-
         return toTaskResponse(task);
     }
 
@@ -114,4 +123,10 @@ public class TaskService {
 //
 //        return toTaskResponse(task);
 //    }
+    private String getCurrentUserEmail(){
+        return SecurityContextHolder.
+                getContext()
+                .getAuthentication()
+                .getName();
+    }
 }
