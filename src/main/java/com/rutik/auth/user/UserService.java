@@ -30,7 +30,7 @@ public class UserService {
                 .password(
                         passwordEncoder.encode(request.password())
                 )
-                .role(Role.USER)
+                .role(Role.EMPLOYEE)
                 .jobTitle(request.jobTitle())
                 .build();
     }
@@ -61,5 +61,24 @@ public class UserService {
 
     public Page<UserResponse1> getAll(Pageable pageable) {
         return repo.findAll(pageable).map(this::toUserResponse1);
+    }
+
+    public Page<UserProfileResponse> getAllProfiles(Pageable pageable) {
+        return repo.findAll(pageable)
+                .map(this::toUserProfileResponse);
+    }
+
+    private UserProfileResponse toUserProfileResponse(User user) {
+        return new UserProfileResponse(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getRole(),
+                user.getJobTitle()
+        );
+    }
+
+    public UserProfileResponse getUserProfile(Long id) {
+        return toUserProfileResponse(getEntityById(id));
     }
 }

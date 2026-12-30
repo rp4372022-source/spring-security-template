@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -19,6 +20,7 @@ public class TaskController {
     private final TaskService service;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     ResponseEntity<TaskResponse> add(@Valid @RequestBody AddTaskRequest request){
         TaskResponse response = service.createTask(request);
 
@@ -31,11 +33,13 @@ public class TaskController {
         return ResponseEntity.created(loc).body(response);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     @GetMapping("/{id}")
     ResponseEntity<TaskResponse> get(@PathVariable Long id){
         return ResponseEntity.ok(service.getTask(id));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @GetMapping
     ResponseEntity<Page<TaskResponse>> getAll(
             @PageableDefault(size = 10, direction = Sort.Direction.DESC) Pageable pageable
@@ -43,17 +47,20 @@ public class TaskController {
         return ResponseEntity.ok(service.getAll(pageable));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @PutMapping("/{id}")
     ResponseEntity<TaskResponse> update(@PathVariable Long id, @RequestBody UpdateTaskRequest request){
         return ResponseEntity.ok(service.update(id, request));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(@PathVariable Long id){
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','EMPLOYEE')")
     @PatchMapping("/{id}")
     ResponseEntity<TaskResponse> markAsCompleted(@PathVariable Long id){
         return ResponseEntity.ok().body(service.markAsCompleted(id));
