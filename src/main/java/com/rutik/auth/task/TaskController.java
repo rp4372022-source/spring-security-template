@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -39,6 +40,14 @@ public class TaskController {
         return ResponseEntity.ok(service.getTask(id));
     }
 
+    @PreAuthorize("hasAnyRole('EMPLOYEE')")
+    @GetMapping("/my")
+    ResponseEntity<Page<TaskResponse>> getMyTasks(
+            @PageableDefault(size = 10, direction = Sort.Direction.DESC) Pageable pageable
+    ){
+        return ResponseEntity.ok(service.getMyTasks(pageable));
+    }
+
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @GetMapping
     ResponseEntity<Page<TaskResponse>> getAll(
@@ -64,5 +73,11 @@ public class TaskController {
     @PatchMapping("/{id}")
     ResponseEntity<TaskResponse> markAsCompleted(@PathVariable Long id){
         return ResponseEntity.ok().body(service.markAsCompleted(id));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    @PatchMapping("/assign")
+    ResponseEntity<TaskResponse> assignTaskTo(@Valid @RequestBody AssignTaskRequest request){
+        return ResponseEntity.ok().body(service.assignTask(request));
     }
 }

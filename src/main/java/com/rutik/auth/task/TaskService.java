@@ -1,5 +1,7 @@
 package com.rutik.auth.task;
 
+import com.rutik.auth.security.CustomUserDetails;
+import com.rutik.auth.user.Role;
 import com.rutik.auth.user.User;
 import com.rutik.auth.user.UserService;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +22,10 @@ public class TaskService {
     @Transactional
     public TaskResponse createTask(AddTaskRequest request){
 
+        User createdBy = ((CustomUserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).getUser();
+
         User assignedTo = request.assignedTo() == null ? null : userService.getEntityById(request.assignedTo());
-        User createdBy = userService.getEntityById(request.createdBy());
+
 
         Task task = Task.builder()
                 .name(request.name())
@@ -41,11 +45,36 @@ public class TaskService {
     }
 
     public TaskResponse getTask(Long id){
-        return toTaskResponse(getEntityById(id));
+        boolean isAdminOrManager = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getAuthorities()
+                .stream().anyMatch(a ->
+                        a.getAuthority().equals("ROLE_ADMIN")
+                                || a.getAuthority().equals("ROLE_MANAGER")
+                );
+
+        String currentEmployeeEmail = getCurrentUserEmail();
+
+        Task task = getEntityById(id);
+
+        if(!isAdminOrManager) {
+            if (task.getAssignedTo() == null || !task.getAssignedTo().getEmail().equals(currentEmployeeEmail)) {
+                throw new AccessDeniedException("You cannot access someone else task");
+            }
+        }
+
+        return toTaskResponse(task);
     }
 
     public Page<TaskResponse> getAll(Pageable pageable){
         return repo.findAll(pageable)
+                .map(this::toTaskResponse);
+    }
+
+    public Page<TaskResponse> getMyTasks(Pageable pageable){
+        String currentUserEmail = getCurrentUserEmail();
+        return repo.findByAssignedTo_Email(currentUserEmail, pageable)
                 .map(this::toTaskResponse);
     }
 
@@ -86,10 +115,16 @@ public class TaskService {
         Task task = getEntityById(id);
         String currentUserEmail = getCurrentUserEmail();
 
+        boolean isAdmin = SecurityContextHolder
+                .getContext().getAuthentication().getAuthorities()
+                .stream().anyMatch(
+                        a -> a.getAuthority().equals("ROLE_ADMIN")
+                );
+
         if(task.getAssignedTo() == null){
             throw new TaskException("Task not assigned yet");
         }
-        if(!task.getAssignedTo().getEmail().equals(currentUserEmail)){
+        if(!isAdmin && !task.getAssignedTo().getEmail().equals(currentUserEmail)){
             throw new AccessDeniedException("You cannot complete someone else's task");
         }
         if(task.getStatus() != Status.IN_PROGRESS){
@@ -102,9 +137,18 @@ public class TaskService {
     @Transactional
     public TaskResponse assignTask(AssignTaskRequest request){
         User assignedUser = userService.getEntityById(request.assignedToId());
-        Task task = getEntityById(request.taskId());
 
-        // check if task has completed already
+        if(assignedUser.getRole() != Role.EMPLOYEE){
+            throw new IllegalAssignException("role of give user is not employee");
+        }
+
+        Task task = getEntityById(request.taskId());
+        if(task.getAssignedTo() != null && task.getAssignedTo().getId().equals(assignedUser.getId())){
+            throw new TaskException("Task is already assigned to this user");
+        }
+        if(task.getStatus() == Status.IN_PROGRESS){
+            throw new TaskException("Task already in progress");
+        }
         if(task.getStatus() == Status.COMPLETED){
             throw new TaskException("Task already completed");
         }
