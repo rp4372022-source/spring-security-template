@@ -8,10 +8,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
 import java.net.URI;
 
 @RestController
@@ -70,9 +68,15 @@ public class TaskController {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','EMPLOYEE')")
-    @PatchMapping("/{id}")
+    @PatchMapping("completed/{id}")
     ResponseEntity<TaskResponse> markAsCompleted(@PathVariable Long id){
         return ResponseEntity.ok().body(service.markAsCompleted(id));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','EMPLOYEE')")
+    @PatchMapping("started/{id}")
+    ResponseEntity<TaskResponse> markAsStarted(@PathVariable Long id){
+        return ResponseEntity.ok().body(service.markAsStarted(id));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")

@@ -12,6 +12,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -23,18 +25,12 @@ public class TaskService {
     public TaskResponse createTask(AddTaskRequest request){
 
         User createdBy = ((CustomUserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).getUser();
-
         User assignedTo = request.assignedTo() == null ? null : userService.getEntityById(request.assignedTo());
-
 
         Task task = Task.builder()
                 .name(request.name())
                 .description(request.description())
-                .status(
-                        assignedTo == null ?
-                                Status.UNASSIGNED :
-                                Status.PENDING
-                )
+                .status(assignedTo == null ? Status.UNASSIGNED : Status.PENDING)
                 .assignedTo(assignedTo)
                 .createdBy(createdBy)
                 .build();
@@ -101,7 +97,6 @@ public class TaskService {
     @Transactional
     public void delete(Long id){
         Task task = getEntityById(id);
-
         repo.delete(task);
     }
 
@@ -112,25 +107,24 @@ public class TaskService {
 
     @Transactional
     public TaskResponse markAsCompleted(Long id){
-        Task task = getEntityById(id);
-        String currentUserEmail = getCurrentUserEmail();
+        Task task = getAuthorizedTask(id);
 
-        boolean isAdmin = SecurityContextHolder
-                .getContext().getAuthentication().getAuthorities()
-                .stream().anyMatch(
-                        a -> a.getAuthority().equals("ROLE_ADMIN")
-                );
-
-        if(task.getAssignedTo() == null){
-            throw new TaskException("Task not assigned yet");
-        }
-        if(!isAdmin && !task.getAssignedTo().getEmail().equals(currentUserEmail)){
-            throw new AccessDeniedException("You cannot complete someone else's task");
-        }
-        if(task.getStatus() != Status.IN_PROGRESS){
-            throw new TaskException("no such task in progress with id "+id);
+        if(!hasRole("ROLE_ADMIN") && task.getStatus() != Status.IN_PROGRESS){
+            throw new TaskException("Task currently not in progress");
         }
         task.setStatus(Status.COMPLETED);
+        return toTaskResponse(task);
+    }
+
+    @Transactional
+    public TaskResponse markAsStarted(Long id) {
+        Task task = getAuthorizedTask(id);
+
+        if(task.getStatus() != Status.PENDING){
+            throw new TaskException("Task not pending anymore");
+        }
+
+        task.setStatus(Status.IN_PROGRESS);
         return toTaskResponse(task);
     }
 
@@ -157,20 +151,34 @@ public class TaskService {
         return toTaskResponse(task);
     }
 
-//    @Transactional
-//    public TaskResponse updateStatus(Long id){
-//        Task task = getEntityById(id);
-//        if(task.getStatus() != Status.IN_PROGRESS){
-//            throw new TaskException("no such task in progress with id "+id);
-//        }
-//        task.setStatus(Status.COMPLETED);
-//
-//        return toTaskResponse(task);
-//    }
     private String getCurrentUserEmail(){
         return SecurityContextHolder.
                 getContext()
                 .getAuthentication()
                 .getName();
+    }
+
+    private Task getAuthorizedTask(Long id){
+        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+                .stream().anyMatch(a-> a.getAuthority().equals("ROLE_ADMIN"));
+
+        String currentUserEmail = getCurrentUserEmail();
+        Task task = getEntityById(id);
+
+        if(!isAdmin && (task.getAssignedTo()== null || !currentUserEmail.equals(task.getAssignedTo().getEmail()))){
+            throw new AccessDeniedException("You are not authorized to modify this task");
+        }
+
+        return task;
+    }
+
+    private boolean hasRole(String ...roles){
+        return SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getAuthorities()
+                .stream()
+                .anyMatch(
+                        a-> Set.of(roles).contains(a.getAuthority())
+                );
     }
 }
